@@ -1,0 +1,6 @@
+{
+  "schema":"game-room.opening-schedule.v1",
+  "roomId":"living-room",
+  "primaryArrival":{"openingId":"rear-arrival","exception":""},
+  "openings":[{"id":"rear-arrival","kind":"door","wall":"rear","widthMeters":2.4,"heightMeters":2.4,"sillMeters":0,"thresholdMeters":0,"depthMeters":0.3,"mask":"plans/opening-contact-sheet.svg","cutter":"plans/rear-arrival-cutter.svg","destination":"open hallway back to the app lobby","approved":true}]
+}

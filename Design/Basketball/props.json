@@ -1,0 +1,18 @@
+{
+  "schema": "game-room.prop-manifest.v1",
+  "roomId": "basketball",
+  "generation": {
+    "provider": "procedural-unity",
+    "apiModel": "none",
+    "pricingSource": "local procedural geometry",
+    "pricingVerifiedAt": "2026-11-29",
+    "creditsPerTexturedTask": 0,
+    "hardCreditCeiling": 0,
+    "maxChargedAttemptsPerAsset": 0
+  },
+  "assets": [
+    {"id":"basketball","function":"Player-held projectile with regulation mass and diameter","class":"hero","description":"Orange 0.24 m ball with real Rigidbody gravity, continuous collision, friction and restitution.","dimensionsMeters":[0.24,0.24,0.24],"attachmentFace":"freestanding","semanticFront":"positive-z","intendedInstances":3,"image":{"prompt":"procedural orange basketball sphere with dark seams","generator":"procedural-unity","model":"none","source":"images/basketball-target.svg","approved":true,"approvedBy":"Evan931001"},"targetPolycount":768,"texturePrompt":"Orange rubber with dark seam lines.","rejectionCriteria":["diameter differs from 0.24 m","mass differs from 0.62 kg","tunnels through rim at maximum release speed"],"attempts":[],"acceptedMesh":{"source":"Unity sphere primitive","license":"project-generated"}},
+    {"id":"basketball-hoop","function":"Physical target and score detector","class":"hero","description":"Backboard, 24-segment collidable rim and floor-mounted support.","dimensionsMeters":[1.8,3.05,1.1],"attachmentFace":"floor","semanticFront":"negative-z","intendedInstances":1,"image":{"prompt":"procedural half-court hoop elevation","generator":"procedural-unity","model":"none","source":"images/basketball-target.svg","approved":true,"approvedBy":"Evan931001"},"targetPolycount":1800,"texturePrompt":"White backboard, orange rim, dark support.","rejectionCriteria":["rim collision has gaps larger than ball contact patch","score counts upward travel","backboard blocks the rim opening"],"attempts":[],"acceptedMesh":{"source":"Unity primitives","license":"project-generated"}},
+    {"id":"court","function":"Contained play and ball recovery surface","class":"reusable","description":"Six by eight metre half-court with side and rear containment walls.","dimensionsMeters":[6,0.15,8],"attachmentFace":"floor","semanticFront":"positive-z","intendedInstances":1,"image":{"prompt":"monochrome engineering plan of half basketball court","generator":"procedural-svg","model":"none","source":"plans/lower-room.svg","approved":true,"approvedBy":"Evan931001"},"targetPolycount":600,"texturePrompt":"Warm wood floor with white shooting arc and key.","rejectionCriteria":["shooting lane below 2.4 m clear","ball can escape without reset","markings obscure the rim"],"attempts":[],"acceptedMesh":{"source":"Unity primitives","license":"project-generated"}}
+  ]
+}

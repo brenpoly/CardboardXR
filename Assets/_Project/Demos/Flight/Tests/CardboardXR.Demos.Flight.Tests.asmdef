@@ -1,0 +1,13 @@
+{
+    "name": "CardboardXR.Demos.Flight.Tests",
+    "rootNamespace": "CardboardXR.Demos.Flight.Tests",
+    "references": [
+        "CardboardXR.Demos.Flight"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}

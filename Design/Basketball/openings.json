@@ -1,0 +1,6 @@
+{
+  "schema": "game-room.opening-schedule.v1",
+  "roomId": "basketball",
+  "primaryArrival": {"openingId": "rear-arrival", "exception": ""},
+  "openings": [{"id":"rear-arrival","kind":"door","wall":"rear","widthMeters":2.4,"heightMeters":2.4,"sillMeters":0,"thresholdMeters":0,"depthMeters":1.0,"mask":"plans/opening-contact-sheet.svg","cutter":"plans/rear-arrival.svg","destination":"open player spawn and ball return apron","approved":true}]
+}

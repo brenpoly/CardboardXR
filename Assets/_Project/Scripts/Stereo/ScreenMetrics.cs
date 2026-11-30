@@ -12,6 +12,13 @@ namespace CardboardXR.Stereo
         // came from, for logging.
         public static Vector2 GetScreenSizeMeters(out string source)
         {
+#if UNITY_IOS && !UNITY_EDITOR
+            if (TryKnownIPhoneSize(SystemInfo.deviceModel, Screen.width, Screen.height, out var known))
+            {
+                source = $"{SystemInfo.deviceModel} calibrated 2622x1206 px at 460 ppi";
+                return known;
+            }
+#endif
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (TryGetAndroidMetrics(out var widthPixels, out var heightPixels, out var xdpi, out var ydpi))
             {
@@ -22,6 +29,24 @@ namespace CardboardXR.Stereo
             var dpi = Screen.dpi > 0f ? Screen.dpi : k_FallbackDpi;
             source = $"Screen {Screen.width}x{Screen.height} px at {dpi:F1} dpi";
             return new Vector2(Screen.width, Screen.height) / dpi * k_MetersPerInch;
+        }
+
+        // Unity can report an unreliable physical DPI on iOS. Apple's iPhone 17 Pro specification is
+        // 2622 by 1206 pixels at 460 ppi; recognize either its name/model or exact native resolution.
+        public static bool TryKnownIPhoneSize(string model, int width, int height, out Vector2 size)
+        {
+            var longSide = Mathf.Max(width, height);
+            var shortSide = Mathf.Min(width, height);
+            var named = !string.IsNullOrEmpty(model) &&
+                        ((model.Contains("iPhone 17 Pro") && !model.Contains("Max")) || model == "iPhone18,1");
+            if (!named && (longSide != 2622 || shortSide != 1206))
+            {
+                size = default;
+                return false;
+            }
+
+            size = new Vector2(2622f, 1206f) / 460f * k_MetersPerInch;
+            return true;
         }
 
 #if UNITY_ANDROID && !UNITY_EDITOR

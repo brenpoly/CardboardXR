@@ -1,0 +1,111 @@
+name: iOS IPA from local Unity export
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Draft release tag containing xcode-project.zip
+        required: true
+        type: string
+      asset_name:
+        description: Xcode export ZIP asset name
+        required: true
+        default: xcode-project.zip
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-local-export-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ipa:
+    name: Compile and package unsigned IPA
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Validate inputs
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          ASSET_NAME: ${{ inputs.asset_name }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^[A-Za-z0-9._-]+$ ]] || {
+            echo "::error::Invalid release tag."
+            exit 1
+          }
+          [[ "$ASSET_NAME" =~ ^[A-Za-z0-9._-]+\.zip$ ]] || {
+            echo "::error::Asset name must be a simple .zip filename."
+            exit 1
+          }
+
+      - name: Download local Unity export
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          ASSET_NAME: ${{ inputs.asset_name }}
+        run: |
+          set -euo pipefail
+          gh release download "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "$ASSET_NAME" \
+            --output xcode-project.zip
+          ditto -x -k xcode-project.zip Builds
+          test -s Builds/iOS/Unity-iPhone.xcodeproj/project.pbxproj || {
+            echo "::error::The uploaded ZIP does not contain the expected Unity Xcode project."
+            exit 1
+          }
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build unsigned archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -o pipefail
+          xcodebuild \
+            -project Builds/iOS/Unity-iPhone.xcodeproj \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/CardboardXR.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            archive | tee xcodebuild.log
+
+      - name: Package and inspect IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="CardboardXR-${GITHUB_RUN_NUMBER}-unsigned.ipa"
+          bash Tools/package_unsigned_ipa.sh build/CardboardXR.xcarchive "$output"
+          unzip -tq "$output"
+          unzip -l "$output" | grep -E 'Payload/[^/]+\.app/Info\.plist$'
+          echo "IPA_PATH=$output" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: CardboardXR-unsigned-ipa
+          path: ${{ env.IPA_PATH }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Explain the artifact
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ## Result
+
+          The artifact is an **unsigned IPA** created from a local licensed Unity export.
+          It is not directly installable. Re-sign it with AltStore, SideStore, or Sideloadly.
+          EOF

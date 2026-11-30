@@ -1,94 +1,220 @@
-# Builds an unsigned iOS .ipa when a version tag (v0.0.1) is pushed, uploads it as a workflow
-# artifact, and attaches it to the tag's GitHub release. Unsigned: re-sign it with your own Apple ID
-# to install (AltStore, Sideloadly, ...).
-#
-# One-time setup: repo Settings > Secrets and variables > Actions, add UNITY_LICENSE (the contents of
-# a Unity .ulf), UNITY_EMAIL and UNITY_PASSWORD. See https://game.ci/docs/github/activation
-#
-# Third-party actions are pinned to full commit SHAs (the comment is the tag it was resolved from).
-name: iOS IPA
+# Export CardboardXR with Unity, compile it with Xcode, and package an unsigned IPA.
+# The IPA is intentionally unsigned so it can be re-signed with AltStore or Sideloadly.
+name: iOS unsigned IPA
 
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: App version (major.minor.patch)
+        required: true
+        default: 0.1.0
+        type: string
+      bundle_id:
+        description: Unique reverse-DNS bundle identifier
+        required: true
+        default: com.evan931001.cardboardxr17pro
+        type: string
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
-  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   unity-export:
+    name: Export Xcode project with Unity
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      UNITY_VERSION: 6000.6.8f1
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      # game-ci runs Unity in Docker and only passes its own env vars in, so write the version into
-      # ProjectSettings directly. The checkout is thrown away after the run; the tag pattern above
-      # guarantees three numbers.
-      - name: Set version from tag
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Validate inputs and Unity credentials
+        shell: bash
+        env:
+          MANUAL_VERSION: ${{ inputs.version }}
+          MANUAL_BUNDLE_ID: ${{ inputs.bundle_id }}
         run: |
-          VERSION=${GITHUB_REF_NAME#v}
-          sed -i -E "s/^( *)bundleVersion: .*/\1bundleVersion: $VERSION/" ProjectSettings/ProjectSettings.asset
-          grep -q "^ *bundleVersion: $VERSION\$" ProjectSettings/ProjectSettings.asset || { echo "::error::bundleVersion not set"; exit 1; }
+          set -euo pipefail
 
-      - uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            app_version="${GITHUB_REF_NAME#v}"
+          else
+            app_version="$MANUAL_VERSION"
+          fi
+          bundle_id="${MANUAL_BUNDLE_ID:-com.evan931001.cardboardxr17pro}"
+
+          [[ "$app_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::Version must be major.minor.patch (for example 0.1.0)."
+            exit 1
+          }
+          [[ "$bundle_id" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9]$ ]] || {
+            echo "::error::Bundle ID must be a reverse-DNS identifier such as com.example.cardboardxr."
+            exit 1
+          }
+
+          missing=()
+          [[ -n "$UNITY_EMAIL" ]] || missing+=(UNITY_EMAIL)
+          [[ -n "$UNITY_PASSWORD" ]] || missing+=(UNITY_PASSWORD)
+          if [[ -z "$UNITY_LICENSE" && -z "$UNITY_SERIAL" ]]; then
+            missing+=("UNITY_LICENSE or UNITY_SERIAL")
+          fi
+          if (( ${#missing[@]} )); then
+            printf '::error::Missing repository secrets: %s\n' "${missing[*]}"
+            echo "See docs/IOS_GITHUB_ACTIONS.md. Unity Personal 6000.6 cannot be newly activated by the legacy manual .ulf flow."
+            exit 1
+          fi
+
+          {
+            echo "APP_VERSION=$app_version"
+            echo "APP_BUNDLE_ID=$bundle_id"
+          } >> "$GITHUB_ENV"
+
+      # Custom environment variables are not reliably forwarded into GameCI's Unity container.
+      # Patch the serialized settings in the disposable checkout instead.
+      - name: Set version and bundle identifier
+        shell: python
+        run: |
+          import os
+          import re
+          from pathlib import Path
+
+          path = Path("ProjectSettings/ProjectSettings.asset")
+          text = path.read_text(encoding="utf-8")
+
+          text, version_count = re.subn(
+              r"(?m)^(  bundleVersion: ).*$",
+              rf"\g<1>{os.environ['APP_VERSION']}",
+              text,
+              count=1,
+          )
+          text, bundle_count = re.subn(
+              r"(?ms)(^  applicationIdentifier:\n(?:^    .*\n)*?^    iPhone: ).*$",
+              rf"\g<1>{os.environ['APP_BUNDLE_ID']}",
+              text,
+              count=1,
+          )
+          if version_count != 1 or bundle_count != 1:
+              raise SystemExit("Could not update Unity iOS version/bundle ID; ProjectSettings format changed")
+
+          path.write_text(text, encoding="utf-8", newline="\n")
+          print(f"Version: {os.environ['APP_VERSION']}")
+          print(f"Bundle ID: {os.environ['APP_BUNDLE_ID']}")
+
+      - name: Export iOS Xcode project
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          unityVersion: 6000.6.8f1
+          unityVersion: ${{ env.UNITY_VERSION }}
           targetPlatform: iOS
           buildMethod: ProjectBootstrap.StereoBuilder.BuildIos
           allowDirtyBuild: true
+          dockerShmSize: 1025m
 
-      # A build without ARKit still compiles and runs, just with no AR, so fail loudly here.
-      - name: Check ARKit is in the Xcode project
+      - name: Validate Unity export
+        shell: bash
         run: |
-          count=$(grep -c libUnityARKit Builds/iOS/Unity-iPhone.xcodeproj/project.pbxproj || true)
-          echo "libUnityARKit references: $count"
-          test "$count" -gt 0 || { echo "::error::ARKit missing from the Xcode project"; exit 1; }
+          set -euo pipefail
+          project=Builds/iOS/Unity-iPhone.xcodeproj/project.pbxproj
+          test -s "$project" || { echo "::error::Unity did not create the Xcode project."; exit 1; }
+          arkit_count=$(grep -c libUnityARKit "$project" || true)
+          echo "libUnityARKit references: $arkit_count"
+          test "$arkit_count" -gt 0 || {
+            echo "::error::ARKit is missing from the Xcode project; the app would launch without 6DoF tracking."
+            exit 1
+          }
 
-      # The Xcode project is written to Builds/iOS (see StereoBuilder.XcodeProject).
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: xcode-project
           path: Builds/iOS
           if-no-files-found: error
+          retention-days: 7
 
   ipa:
+    name: Compile and package unsigned IPA
     needs: unity-export
-    runs-on: macos-15
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     permissions:
-      contents: write  # needed to add the .ipa to the release
+      contents: write
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: xcode-project
           path: Builds/iOS
 
-      - name: Build unsigned archive
-        run: |
-          xcodebuild -project Builds/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone \
-            -configuration Release -sdk iphoneos -archivePath build/CardboardXR.xcarchive \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            archive | tail -30
+      - name: Show Xcode version
+        run: xcodebuild -version
 
-      - name: Package .ipa
+      - name: Build unsigned archive
+        shell: bash
         run: |
-          mkdir -p Payload
-          cp -R build/CardboardXR.xcarchive/Products/Applications/*.app Payload/
-          zip -qry CardboardXR-${GITHUB_REF_NAME}.ipa Payload
+          set -euo pipefail
+          set -o pipefail
+          xcodebuild \
+            -project Builds/iOS/Unity-iPhone.xcodeproj \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/CardboardXR.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            archive | tee xcodebuild.log
+
+      - name: Package and inspect IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="CardboardXR-${GITHUB_REF_NAME}.ipa"
+          if [[ "$GITHUB_REF" != refs/tags/* ]]; then
+            output="CardboardXR-${GITHUB_RUN_NUMBER}.ipa"
+          fi
+          bash Tools/package_unsigned_ipa.sh build/CardboardXR.xcarchive "$output"
+          unzip -tq "$output"
+          unzip -l "$output" | grep -E 'Payload/[^/]+\.app/Info\.plist$'
+          echo "IPA_PATH=$output" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: CardboardXR-ipa
-          path: '*.ipa'
+          name: CardboardXR-unsigned-ipa
+          path: ${{ env.IPA_PATH }}
           if-no-files-found: error
+          retention-days: 14
 
-      # Adds the .ipa to the tag's release, creating it if missing. No body or generate_release_notes
-      # is passed, so notes on a release made by hand (with the APK) are left alone.
-      - name: Attach to release
+      - name: Attach unsigned IPA to tag release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          files: '*.ipa'
+          files: ${{ env.IPA_PATH }}
+
+      - name: Explain the artifact
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ## Result
+
+          The artifact is an **unsigned IPA**. It is not directly installable on an iPhone.
+          Re-sign it with AltStore or Sideloadly using your own Apple Account; this does not require Unity.
+          See `docs/IOS_GITHUB_ACTIONS.md` for the license and signing limits.
+          EOF
+

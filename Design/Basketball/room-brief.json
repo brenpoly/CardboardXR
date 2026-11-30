@@ -1,0 +1,16 @@
+{
+  "schema": "game-room.room-brief.v1",
+  "roomId": "basketball",
+  "family": "gameplay-room",
+  "purpose": "A hand-tracked half-court where the player grabs a regulation-size ball, throws it with measured release velocity, and scores through a physically collidable rim.",
+  "runtimeSurface": "Unity iOS stereoscopic viewer and Phone View on iPhone 17 Pro, landscape 2622x1206.",
+  "boundsMeters": [6, 4, 8],
+  "hero": {"id": "basketball-hoop", "role": "Readable collidable backboard, rim, and scoring opening", "reservedBoundsMeters": [2.2, 3.2, 1.2]},
+  "symmetry": {"mode": "bilateral", "order": 2, "appliesTo": ["architecture", "barriers", "circulation", "repeatedProps"], "exceptions": ["two spare balls are placed to the player's right so they do not obscure the hoop"]},
+  "circulation": {"description": "A 2.4 m clear shooting lane from spawn to the hoop with 1.2 m recovery lanes on both sides and a rear return area.", "minimumClearanceMeters": 1.2},
+  "productionCamera": {"viewport": [2622, 1206], "location": [0, 1.6, -2.5], "target": [0, 2.1, 3.4], "verticalFovDegrees": 60},
+  "performanceBudget": {"maxSceneTriangles": 12000, "maxVLowBytes": 4194304, "maxHighTextureBytes": 4194304},
+  "creditBudget": {"maximumCredits": 0, "approvalRequired": true},
+  "environment": {"type": "none", "identity": "", "source": "", "assignmentKey": ""},
+  "artifacts": {"floorPlan": "plans/lower-room.svg", "reflectedCeilingPlan": "plans/reflected-ceiling.svg", "planMetadata": "plan-metadata.json", "wallElevations": ["plans/hoop-wall.svg"], "visualTarget": "images/basketball-target.svg", "openingContactSheet": "plans/opening-contact-sheet.svg"}
+}

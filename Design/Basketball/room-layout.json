@@ -1,0 +1,19 @@
+{
+  "schema": "game-room.layout.v1",
+  "roomId": "basketball",
+  "units": "meters",
+  "surfaces": [
+    {"id":"court-floor","kind":"floor","dimensionsMeters":[6,0.15,8],"location":[0,0,0],"rotationDegrees":[0,0,0],"material":{"baseColor":[0.45,0.24,0.1,1],"metallic":0,"roughness":0.7}},
+    {"id":"hoop-wall","kind":"wall","dimensionsMeters":[6,4,0.15],"location":[0,2,4],"rotationDegrees":[0,0,0],"material":{"baseColor":[0.18,0.2,0.24,1],"metallic":0,"roughness":0.9}},
+    {"id":"left-barrier","kind":"wall","dimensionsMeters":[0.15,1.2,8],"location":[-3,0.6,0],"rotationDegrees":[0,0,0],"material":{"baseColor":[0.12,0.14,0.18,1],"metallic":0,"roughness":0.9}},
+    {"id":"right-barrier","kind":"wall","dimensionsMeters":[0.15,1.2,8],"location":[3,0.6,0],"rotationDegrees":[0,0,0],"material":{"baseColor":[0.12,0.14,0.18,1],"metallic":0,"roughness":0.9}}
+  ],
+  "instances": [
+    {"id":"court-1","assetId":"court","location":[0,0,0],"rotationDegrees":[0,0,0],"scale":[1,1,1]},
+    {"id":"hoop-1","assetId":"basketball-hoop","location":[0,0,3.55],"rotationDegrees":[0,180,0],"scale":[1,1,1]},
+    {"id":"ball-center","assetId":"basketball","location":[0,0.14,-1.25],"rotationDegrees":[0,0,0],"scale":[1,1,1]},
+    {"id":"ball-right-a","assetId":"basketball","location":[1.45,0.14,-1.55],"rotationDegrees":[0,0,0],"scale":[1,1,1]},
+    {"id":"ball-right-b","assetId":"basketball","location":[1.75,0.14,-1.55],"rotationDegrees":[0,0,0],"scale":[1,1,1]}
+  ],
+  "productionCamera": {"location": [0, 1.6, -2.5], "target": [0, 2.1, 3.4], "verticalFovDegrees": 60}
+}

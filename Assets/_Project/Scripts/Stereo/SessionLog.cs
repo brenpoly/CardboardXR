@@ -30,6 +30,7 @@ namespace CardboardXR.Stereo
         static int s_Noise;
         static bool s_NoiseSeen;
         static DateTime s_NoiseSince;
+        static string s_Path;
 
         // Before the scene loads, so the components' startup lines are included.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -37,12 +38,12 @@ namespace CardboardXR.Stereo
         {
             try
             {
-                var path = Path.Combine(Application.persistentDataPath, "session.log");
-                if (File.Exists(path))
-                    File.Copy(path, Path.Combine(Application.persistentDataPath, "session-previous.log"), overwrite: true);
-                s_Writer = new StreamWriter(path, append: false) { AutoFlush = true };
+                s_Path = Path.Combine(Application.persistentDataPath, "session.log");
+                if (File.Exists(s_Path))
+                    File.Copy(s_Path, Path.Combine(Application.persistentDataPath, "session-previous.log"), overwrite: true);
+                s_Writer = new StreamWriter(s_Path, append: false) { AutoFlush = true };
                 Application.logMessageReceivedThreaded += OnLog;
-                Debug.Log($"[Stereo] Session log: {path}");
+                Debug.Log($"[Stereo] Session log: {s_Path}");
             }
             catch (Exception e)
             {
@@ -148,6 +149,36 @@ namespace CardboardXR.Stereo
                     return true;
             }
             return false;
+        }
+
+        // A support bundle that can be pasted into an issue or message without connecting the phone
+        // to a Mac. The settings menu copies it to the system clipboard.
+        public static string DiagnosticsText()
+        {
+            try
+            {
+                string log;
+                lock (s_Lock)
+                {
+                    s_Writer?.Flush();
+                    log = !string.IsNullOrEmpty(s_Path) && File.Exists(s_Path) ? File.ReadAllText(s_Path) : "(session log unavailable)";
+                }
+                var room = UnityEngine.Object.FindAnyObjectByType<RoomBoundary>();
+                var roomState = room == null ? "unavailable"
+                    : $"scanning={room.IsScanning}, handsPaused={room.PausesHands}, surfaces={room.SurfaceCount}";
+                return $"CardboardXR diagnostics\n" +
+                       $"App {Application.version}\n" +
+                       $"Device {SystemInfo.deviceModel}\n" +
+                       $"OS {SystemInfo.operatingSystem}\n" +
+                       $"Graphics {SystemInfo.graphicsDeviceName}\n" +
+                       $"Screen {Screen.width}x{Screen.height} @ {Screen.dpi:F1} dpi\n" +
+                       $"Target {Application.targetFrameRate} fps\n" +
+                       $"Room {roomState}\n\n{log}";
+            }
+            catch (Exception e)
+            {
+                return $"CardboardXR diagnostics unavailable: {e.Message}";
+            }
         }
     }
 }

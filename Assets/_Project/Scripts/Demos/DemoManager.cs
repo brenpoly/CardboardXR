@@ -110,6 +110,7 @@ namespace CardboardXR.Demos
         IEnumerator Switch(DemoCatalog.Entry next)
         {
             m_Busy = true;
+            TransitionNotice.Show(next != null ? next.Title : "Lobby");
             var started = Time.realtimeSinceStartup;
             // The first scene comes up out of black; any later one fades the last out first.
             if (m_Fade != null)
@@ -148,6 +149,7 @@ namespace CardboardXR.Demos
                 m_Busy = false;
                 if (m_Fade != null)
                     m_Fade.Alpha = 0f;
+                TransitionNotice.Hide();
                 yield break;
             }
             yield return loading;
@@ -164,6 +166,8 @@ namespace CardboardXR.Demos
             Loaded?.Invoke(next);
             if (m_Fade != null)
                 m_Fading = StartCoroutine(FadeIn());
+            else
+                TransitionNotice.Hide();
         }
 
         // A couple of frames late, so the scene and any mode change it made have drawn.
@@ -172,6 +176,7 @@ namespace CardboardXR.Demos
             yield return null;
             yield return null;
             yield return m_Fade.FadeTo(0f, k_FadeInSeconds);
+            TransitionNotice.Hide();
             m_Fading = null;
         }
 

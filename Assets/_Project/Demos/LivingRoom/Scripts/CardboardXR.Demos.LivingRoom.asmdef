@@ -1,0 +1,15 @@
+{
+  "name": "CardboardXR.Demos.LivingRoom",
+  "rootNamespace": "CardboardXR.Demos.LivingRoom",
+  "references": [
+    "CardboardXR.Demos",
+    "CardboardXR.Demos.Video",
+    "CardboardXR.Stereo",
+    "CardboardXR.Hands",
+    "CardboardXR.Interaction",
+    "CardboardXR.UI",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ],
+  "autoReferenced": true
+}

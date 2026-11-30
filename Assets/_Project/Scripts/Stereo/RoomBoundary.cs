@@ -49,7 +49,7 @@ namespace CardboardXR.Stereo
         const float k_FloorLogChange = 0.02f;
         // How long a scan runs on after finding the floor, to fill it out, in seconds.
         const float k_SettleSeconds = 3f;
-        const float k_HandPauseSeconds = 8f;
+        const float k_HandPauseSeconds = 3f;
         // A room scan tracks for at least k_MinScanSeconds, and ends once it has found
         // no more than k_NewArea square meters of new surface in k_NothingNewSeconds of tracking.
         const float k_MinScanSeconds = 5f;

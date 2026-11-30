@@ -1,0 +1,6 @@
+{
+  "name": "CardboardXR.Demos.Basketball.Tests",
+  "references": ["CardboardXR.Demos.Basketball"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "includePlatforms": ["Editor"]
+}

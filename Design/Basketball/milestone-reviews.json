@@ -1,0 +1,7 @@
+{
+  "schema": "game-room.milestone-reviews.v1",
+  "roomId": "basketball",
+  "function": {"status": "approved", "approvedBy": "Evan931001", "approvedAt": "2026-11-30", "evidence": ["plans/lower-room.svg", "plans/hoop-wall.svg", "images/basketball-target.svg", "plans/opening-contact-sheet.svg"], "strangestElement": "A regulation-scale hoop inside a phone-viewed stereoscopic room promises physical ball contact and reliable hand release; the scene fulfils this with collidable rim segments, a rigid backboard, XRI hand grabbing, and swept-path scoring.", "notes": "User approved the half-court layout and asked to test the pinch-hold-release interaction on 2026-11-30. Procedural Unity geometry only; no paid Meshy generation authorized or used."},
+  "form": {"status": "pending", "approvedBy": "", "approvedAt": "", "evidence": [], "strangestElement": "", "notes": ""},
+  "runtime": {"status": "pending", "approvedBy": "", "approvedAt": "", "evidence": [], "strangestElement": "", "notes": ""}
+}

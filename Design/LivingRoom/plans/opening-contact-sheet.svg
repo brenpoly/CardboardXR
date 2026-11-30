@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620">
+  <style>text{font-family:Arial,sans-serif;fill:#17202a}.wall{fill:#d5dbdb;stroke:#263238;stroke-width:6}.void{fill:#85c1e9;stroke:#1b4f72;stroke-width:5}.label{font-size:22px;font-weight:700}</style>
+  <rect width="1000" height="620" fill="#f7f8f8"/><text x="55" y="55" font-size="30" font-weight="700">Opening schedule — rear arrival</text>
+  <rect class="wall" x="95" y="110" width="810" height="350"/><rect class="void" x="335" y="180" width="330" height="280"/><text class="label" x="430" y="315">OPEN HALLWAY</text>
+  <text x="380" y="505" font-size="22">2.4 m wide × 2.4 m high · zero threshold</text><text x="300" y="545" font-size="20">Destination is visibly modeled; this is not a false doorway.</text>
+</svg>

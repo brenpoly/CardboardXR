@@ -31,6 +31,7 @@ namespace CardboardXR.Stereo
         GameObject m_Menu;
         float m_MenuCloseTime;
         M3Button m_View;
+        M3Button m_Performance;
         bool m_ShownMono;
         GameObject m_ScanPanel;
         RawImage m_Preview;
@@ -38,6 +39,8 @@ namespace CardboardXR.Stereo
         TMP_Text m_Status;
         TMP_Text m_Toast;
         GameObject m_Snackbar;
+        GameObject m_Transition;
+        TMP_Text m_TransitionText;
         float m_ToastHideTime;
         bool m_Resolving;
         bool m_SessionWasEnabled;
@@ -49,11 +52,20 @@ namespace CardboardXR.Stereo
             BuildUi();
             ShowScanPanel(false);
             LoadSavedViewer();
+            OnTransitionChanged(TransitionNotice.Current);
         }
 
-        void OnEnable() => m_Scanner.CodeFound += OnCodeFound;
+        void OnEnable()
+        {
+            m_Scanner.CodeFound += OnCodeFound;
+            TransitionNotice.Changed += OnTransitionChanged;
+        }
 
-        void OnDisable() => m_Scanner.CodeFound -= OnCodeFound;
+        void OnDisable()
+        {
+            m_Scanner.CodeFound -= OnCodeFound;
+            TransitionNotice.Changed -= OnTransitionChanged;
+        }
 
         void Update()
         {
@@ -72,6 +84,19 @@ namespace CardboardXR.Stereo
             // from elsewhere, so the label follows it rather than only the button's own presses.
             if (m_ShownMono != m_Rig.IsMono)
                 UpdateViewLabel();
+        }
+
+        void OnTransitionChanged(string message)
+        {
+            if (m_Transition == null)
+                return;
+            if (string.IsNullOrEmpty(message))
+            {
+                m_Transition.SetActive(false);
+                return;
+            }
+            m_TransitionText.text = message;
+            m_Transition.SetActive(true);
         }
 
         void LoadSavedViewer()
@@ -124,6 +149,25 @@ namespace CardboardXR.Stereo
         {
             M3Fade.Hide(m_Menu);
             SettingsPanelHub.Open();
+        }
+
+        void ChoosePerformance()
+        {
+            m_Rig.CyclePerformanceProfile();
+            UpdatePerformanceLabel();
+            ShowToast($"Performance: {m_Rig.PerformanceLabel}");
+        }
+
+        void ChooseCopyDiagnostics()
+        {
+            GUIUtility.systemCopyBuffer = SessionLog.DiagnosticsText();
+            ShowToast("Diagnostics copied");
+        }
+
+        void UpdatePerformanceLabel()
+        {
+            if (m_Performance != null)
+                m_Performance.Text = $"Performance: {m_Rig.PerformanceLabel}";
         }
 
         void ChooseSetViewer()
@@ -236,20 +280,33 @@ namespace CardboardXR.Stereo
             // world-space panel can't be reached.
             var corner = Frame("Corner", root, new Vector2(1f, 1f), new Vector2(-12f, -12f), new Vector2(40f, 40f));
             m_SettingsButton = M3.IconButton("Settings", corner, "settings", M3Button.Variant.Tonal, Vector2.zero, ToggleMenu, 40f).gameObject;
-            var menuFrame = Frame("Menu Frame", root, new Vector2(1f, 1f), new Vector2(-12f, -60f), new Vector2(200f, 188f));
-            var menu = M3.Surface("Menu", menuFrame, Vector2.zero, new Vector2(200f, 188f), M3Theme.SurfaceContainer, M3Theme.k_ShapeSmall);
-            M3.Button("Set viewer", menu.rectTransform, "Set viewer", M3Button.Variant.Text, new Vector2(0f, 60f), ChooseSetViewer,
+            var menuFrame = Frame("Menu Frame", root, new Vector2(1f, 1f), new Vector2(-12f, -60f), new Vector2(260f, 308f));
+            var menu = M3.Surface("Menu", menuFrame, Vector2.zero, new Vector2(260f, 308f), M3Theme.SurfaceContainer, M3Theme.k_ShapeSmall);
+            M3.Button("Set viewer", menu.rectTransform, "Set viewer", M3Button.Variant.Text, new Vector2(0f, 120f), ChooseSetViewer,
                 "qr_code_scanner", 184f);
-            m_View = M3.Button("View", menu.rectTransform, "Phone view", M3Button.Variant.Text, new Vector2(0f, 0f), ToggleView,
+            m_View = M3.Button("View", menu.rectTransform, "Phone view", M3Button.Variant.Text, new Vector2(0f, 60f), ToggleView,
                 "smartphone", 184f);
+            m_Performance = M3.Button("Performance", menu.rectTransform, "Performance", M3Button.Variant.Text, Vector2.zero,
+                ChoosePerformance, "bolt", 244f);
+            M3.Button("Diagnostics", menu.rectTransform, "Copy diagnostics", M3Button.Variant.Text, new Vector2(0f, -60f),
+                ChooseCopyDiagnostics, "edit", 244f);
             // The settings panel is summoned by looking at a palm and pinching; this is for when there's
             // no hand to do it with.
-            M3.Button("Open settings", menu.rectTransform, "Open settings", M3Button.Variant.Text, new Vector2(0f, -60f),
-                ChooseOpenSettings, "settings", 184f);
+            M3.Button("Open settings", menu.rectTransform, "Open settings", M3Button.Variant.Text, new Vector2(0f, -120f),
+                ChooseOpenSettings, "settings", 244f);
             m_Menu = menuFrame.gameObject;
             m_Menu.AddComponent<M3Fade>();
             m_Menu.SetActive(false);
             UpdateViewLabel();
+            UpdatePerformanceLabel();
+
+            var transitionFrame = Frame("Transition Frame", root, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(360f, 64f));
+            var transition = M3.Surface("Transition", transitionFrame, Vector2.zero, new Vector2(360f, 64f),
+                M3Theme.SurfaceContainerHigh, M3Theme.k_ShapeLarge);
+            m_TransitionText = M3.Text("Transition Text", transition.rectTransform, "", M3Theme.Type.TitleMedium,
+                Vector2.zero, new Vector2(328f, 52f));
+            m_Transition = transitionFrame.gameObject;
+            m_Transition.SetActive(false);
 
             m_ScanPanel = new GameObject("Scan Panel", typeof(Image));
             m_ScanPanel.transform.SetParent(root, false);

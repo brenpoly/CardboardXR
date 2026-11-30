@@ -1,0 +1,7 @@
+{
+  "schema": "game-room.milestone-reviews.v1",
+  "roomId": "living-room",
+  "function": {"status": "approved", "approvedBy": "user", "approvedAt": "2026-11-29", "evidence": ["room-brief.json","props.json","room-layout.json","plans/lower-room.svg","plans/media-wall.svg"], "strangestElement": "A full-screen official YouTube player overlays the VR view rather than being illegally extracted onto the television texture.", "notes": "User deferred dice and basketball until a later precision-physics phase."},
+  "form": {"status": "pending", "approvedBy": "", "approvedAt": "", "evidence": [], "strangestElement": "", "notes": ""},
+  "runtime": {"status": "pending", "approvedBy": "", "approvedAt": "", "evidence": [], "strangestElement": "", "notes": ""}
+}

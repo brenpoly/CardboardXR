@@ -1,0 +1,7 @@
+{
+  "name": "CardboardXR.Demos.LivingRoom.Tests",
+  "references": ["CardboardXR.Demos.LivingRoom"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

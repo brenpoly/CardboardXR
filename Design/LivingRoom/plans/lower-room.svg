@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="820" viewBox="0 0 1000 820">
+  <style>text{font-family:Arial,sans-serif;fill:#17202a}.wall{fill:#263238}.f{fill:#dde4e7;stroke:#263238;stroke-width:4}.route{fill:none;stroke:#2e86c1;stroke-width:28;stroke-linecap:round;stroke-dasharray:18 14}.dim{font-size:22px}.label{font-size:20px;font-weight:700}</style>
+  <rect width="1000" height="820" fill="#f7f8f8"/>
+  <text x="55" y="55" font-size="30" font-weight="700">Living Room — Lower-room plan</text>
+  <rect class="wall" x="130" y="100" width="740" height="28"/><rect class="wall" x="130" y="100" width="28" height="600"/><rect class="wall" x="842" y="100" width="28" height="600"/>
+  <rect class="wall" x="130" y="672" width="212" height="28"/><rect class="wall" x="658" y="672" width="212" height="28"/>
+  <rect class="f" x="350" y="555" width="300" height="80" rx="18"/><text class="label" x="465" y="603">SOFA</text>
+  <rect class="f" x="405" y="360" width="190" height="100" rx="18"/><text class="label" x="435" y="418">COFFEE TABLE</text>
+  <rect class="f" x="280" y="315" width="440" height="230" opacity=".45"/><text class="label" x="460" y="340">RUG</text>
+  <rect class="f" x="315" y="145" width="370" height="60"/><text class="label" x="470" y="182">TV</text>
+  <rect class="f" x="190" y="155" width="72" height="72"/><rect class="f" x="738" y="155" width="72" height="72"/><text class="label" x="173" y="250">SPEAKER</text><text class="label" x="725" y="250">SPEAKER</text>
+  <rect class="f" x="170" y="350" width="100" height="120" rx="30"/><text class="label" x="170" y="495">CHAIR</text>
+  <rect class="f" x="760" y="335" width="62" height="180"/><text class="label" x="730" y="540">BOOKCASE</text>
+  <path class="route" d="M500 760 L500 650 L700 560 L700 270"/><text x="525" y="750" class="dim">2.4 m arrival</text><text x="610" y="615" class="dim">≥1.2 m clear route</text>
+  <text x="455" y="92" class="dim">6.0 m</text><text x="74" y="410" class="dim" transform="rotate(-90 74 410)">5.0 m</text>
+</svg>

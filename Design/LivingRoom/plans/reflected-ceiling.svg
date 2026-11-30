@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="820" viewBox="0 0 1000 820">
+  <style>text{font-family:Arial,sans-serif;fill:#17202a}.wall{fill:none;stroke:#263238;stroke-width:28}.beam{stroke:#aeb6bf;stroke-width:3;stroke-dasharray:12 10}.light{fill:#f5b041;stroke:#7d6608;stroke-width:5}.label{font-size:22px;font-weight:700}</style>
+  <rect width="1000" height="820" fill="#f7f8f8"/><text x="55" y="55" font-size="30" font-weight="700">Living Room — Reflected ceiling plan</text>
+  <rect class="wall" x="145" y="110" width="710" height="575"/><line class="beam" x1="500" y1="110" x2="500" y2="685"/><line class="beam" x1="145" y1="397" x2="855" y2="397"/>
+  <circle class="light" cx="500" cy="375" r="42"/><path class="beam" d="M500 375 L235 170 M500 375 L765 170 M500 375 L235 615 M500 375 L765 615"/>
+  <text class="label" x="555" y="380">Warm point fixture</text><text x="555" y="410" font-size="20">2.7 m above floor · soft shadows</text>
+</svg>

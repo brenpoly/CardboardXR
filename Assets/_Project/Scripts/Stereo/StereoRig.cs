@@ -12,6 +12,9 @@ namespace CardboardXR.Stereo
     // starts in it, and SetMono switches at runtime.
     public class StereoRig : MonoBehaviour
     {
+        public enum PerformanceProfile { BatterySaver, Balanced, HighQuality }
+        const string k_MonoKey = "CardboardXR.Mono";
+        const string k_PerformanceKey = "CardboardXR.Performance";
         // Only the compositor camera draws this layer, and the eye cameras never see it.
         public const int CompositorLayer = 31;
         // Seen by only one eye, for stereo images such as 3D video, where each eye has its own
@@ -55,10 +58,35 @@ namespace CardboardXR.Stereo
         Texture2D m_MarkerTexture;
         GameObject m_Compositor;
         LensDistortion m_Lens;
+        PerformanceProfile m_Performance;
 
         // Whether the scene is drawn once to the whole screen, instead of once per eye through the
         // viewer's lenses.
         public bool IsMono => m_Mono;
+        // The camera that renders directly to the phone screen. Stereo uses two off-screen eye
+        // textures, so a native UIKit overlay cannot follow either eye without breaking binocular
+        // alignment.
+        public Camera PresentationCamera => m_Mono ? m_EyeCameras[0] : null;
+        public PerformanceProfile Performance => m_Performance;
+        // Most demos fit inside the default kilometre. Large simulated worlds can temporarily extend
+        // it, then restore the previous value when they leave.
+        public float FarClip
+        {
+            get => m_FarClip;
+            set
+            {
+                m_FarClip = Mathf.Max(value, m_NearClip + 1f);
+                foreach (var eye in m_EyeCameras)
+                    if (eye != null)
+                        eye.farClipPlane = m_FarClip;
+            }
+        }
+        public string PerformanceLabel => m_Performance switch
+        {
+            PerformanceProfile.BatterySaver => "Battery saver",
+            PerformanceProfile.HighQuality => "High quality",
+            _ => "Balanced",
+        };
 
         // Puts both eyes at one point, so nothing the eye cameras draw has any disparity. Passthrough
         // turns it on: its picture is one flat image shown to both eyes at a single depth, and virtual
@@ -91,6 +119,9 @@ namespace CardboardXR.Stereo
 
         void OnEnable()
         {
+            var savedProfile = Mathf.Clamp(PlayerPrefs.GetInt(k_PerformanceKey, (int)PerformanceProfile.Balanced), 0, 2);
+            m_Performance = (PerformanceProfile)Mathf.Clamp(LaunchOptions.GetInt("profile", savedProfile), 0, 2);
+            ApplyPerformanceValues(m_Performance);
             var frameRate = LaunchOptions.GetInt("fps", m_TargetFrameRate);
             Application.targetFrameRate = frameRate;
             // Both cost fill rate and bandwidth, which is heat: they're launch options so a run can be
@@ -101,7 +132,7 @@ namespace CardboardXR.Stereo
             var samples = LaunchOptions.GetInt("msaa", m_Msaa);
             // A render texture takes 1, 2, 4 or 8 samples and throws on anything else.
             m_Msaa = samples >= 8 ? 8 : samples >= 4 ? 4 : samples >= 2 ? 2 : 1;
-            m_Mono = LaunchOptions.GetInt("mono", m_Mono ? 1 : 0) != 0;
+            m_Mono = LaunchOptions.GetInt("mono", PlayerPrefs.GetInt(k_MonoKey, m_Mono ? 1 : 0)) != 0;
             // The frame-rate target doesn't switch the panel's refresh rate by itself.
             DisplayRefreshRate.Request(frameRate);
             // Measured on an iPhone 15 Pro: allowing a second queued frame changed nothing, so keep the
@@ -133,9 +164,47 @@ namespace CardboardXR.Stereo
             if (mono == m_Mono)
                 return;
             m_Mono = mono;
+            PlayerPrefs.SetInt(k_MonoKey, mono ? 1 : 0);
+            PlayerPrefs.Save();
             Debug.Log($"[Stereo] {(mono ? "Mono: one view on the whole screen, no viewer needed" : "Stereo: one view per eye through the viewer")}");
             if (isActiveAndEnabled)
                 Rebuild();
+        }
+
+        public void CyclePerformanceProfile()
+        {
+            SetPerformanceProfile((PerformanceProfile)(((int)m_Performance + 1) % 3));
+        }
+
+        public void SetPerformanceProfile(PerformanceProfile profile)
+        {
+            if (profile == m_Performance)
+                return;
+            m_Performance = profile;
+            ApplyPerformanceValues(profile);
+            PlayerPrefs.SetInt(k_PerformanceKey, (int)profile);
+            PlayerPrefs.Save();
+            Application.targetFrameRate = m_TargetFrameRate;
+            DisplayRefreshRate.Request(m_TargetFrameRate);
+            Debug.Log($"[Stereo] Performance {PerformanceLabel}: {m_TargetFrameRate} fps, render scale {m_RenderScale:F2}, MSAA {m_Msaa}x");
+            if (isActiveAndEnabled)
+                Rebuild();
+        }
+
+        void ApplyPerformanceValues(PerformanceProfile profile)
+        {
+            switch (profile)
+            {
+                case PerformanceProfile.BatterySaver:
+                    m_TargetFrameRate = 60; m_RenderScale = 0.65f; m_Msaa = 1;
+                    break;
+                case PerformanceProfile.HighQuality:
+                    m_TargetFrameRate = 120; m_RenderScale = 1f; m_Msaa = 2;
+                    break;
+                default:
+                    m_TargetFrameRate = 90; m_RenderScale = 0.85f; m_Msaa = 2;
+                    break;
+            }
         }
 
         void Rebuild()

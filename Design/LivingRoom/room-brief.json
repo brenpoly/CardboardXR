@@ -1,0 +1,16 @@
+{
+  "schema": "game-room.room-brief.v1",
+  "roomId": "living-room",
+  "family": "social-hub",
+  "purpose": "A comfortable VR living room for watching personal videos and official YouTube embeds.",
+  "runtimeSurface": "Unity iOS stereoscopic viewer on iPhone 17 Pro, landscape 2622x1206.",
+  "boundsMeters": [6, 3, 5],
+  "hero": {"id": "media-tv", "role": "Interactive 16:9 media screen", "reservedBoundsMeters": [2.8, 1.8, 0.5]},
+  "symmetry": {"mode": "bilateral", "order": 2, "appliesTo": ["architecture", "barriers", "circulation", "repeatedProps"], "exceptions": ["reading chair and plant form an intentionally asymmetric side vignette"]},
+  "circulation": {"description": "A 1.2 m clear route from the rear arrival around the coffee table to either side of the sofa and media controls.", "minimumClearanceMeters": 1.2},
+  "productionCamera": {"viewport": [2622, 1206], "location": [0, 1.65, -1.6], "target": [0, 1.35, 2.35], "verticalFovDegrees": 60},
+  "performanceBudget": {"maxSceneTriangles": 50000, "maxVLowBytes": 10485760, "maxHighTextureBytes": 16777216},
+  "creditBudget": {"maximumCredits": 1, "approvalRequired": true},
+  "environment": {"type": "none", "identity": "", "source": "", "assignmentKey": ""},
+  "artifacts": {"floorPlan": "plans/lower-room.svg", "reflectedCeilingPlan": "plans/reflected-ceiling.svg", "planMetadata": "plan-metadata.json", "wallElevations": ["plans/media-wall.svg"], "visualTarget": "images/references/contact-sheet.png", "openingContactSheet": "plans/opening-contact-sheet.svg"}
+}

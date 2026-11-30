@@ -111,10 +111,11 @@ namespace CardboardXR.Demos
         {
             var boundary = m_Core.Boundary;
             var count = boundary.SurfaceCount;
-            m_Status.text = !tracked ? "Starting tracking… move the phone a little."
+            m_Status.text = boundary.PausesHands ? "Scanning surfaces… hand tracking resumes in a moment."
+                : !tracked ? "Starting tracking… move the phone a little."
                 : count == 0 ? "No surfaces yet. Look down at the floor."
                 : $"{count} surface{(count == 1 ? "" : "s")}, {boundary.SurfaceArea:F1} m²" +
-                  (boundary.HasFloor ? ", floor found" : ". Look down at the floor.");
+                  (boundary.HasFloor ? ", floor found. Show your palm and pinch to open apps." : ". Look down at the floor.");
             var label = boundary.HasFloor ? "Done" : "Skip";
             if (m_Button.Text != label)
                 m_Button.Text = label;

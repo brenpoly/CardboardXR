@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="650" viewBox="0 0 1000 650">
+  <style>text{font-family:Arial,sans-serif;fill:#17202a}.edge{fill:none;stroke:#263238;stroke-width:8}.fill{fill:#d5dbdb;stroke:#263238;stroke-width:5}.dim{stroke:#2e86c1;stroke-width:3}.label{font-size:22px;font-weight:700}</style>
+  <rect width="1000" height="650" fill="#f7f8f8"/><text x="55" y="55" font-size="30" font-weight="700">Living Room — Media-wall elevation</text>
+  <rect class="edge" x="90" y="90" width="820" height="430"/><rect class="fill" x="310" y="160" width="380" height="214"/><rect x="326" y="176" width="348" height="182" fill="#111820"/>
+  <rect class="fill" x="285" y="380" width="430" height="80"/><rect class="fill" x="190" y="300" width="65" height="160"/><rect class="fill" x="745" y="300" width="65" height="160"/>
+  <text class="label" x="465" y="270" fill="#ecf0f1">16:9 MEDIA</text><text class="label" x="430" y="430">TV CABINET</text><text x="370" y="555" font-size="21">Screen centre: 1.55 m · playable surface: 2.32 × 1.305 m</text>
+</svg>

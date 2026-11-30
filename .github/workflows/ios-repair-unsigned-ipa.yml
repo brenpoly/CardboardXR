@@ -1,0 +1,65 @@
+name: Repair unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Successful workflow run containing CardboardXR-unsigned-ipa
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  repair:
+    name: Strip stale framework signatures
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: CardboardXR-unsigned-ipa
+          path: source
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+
+      - name: Strip signatures and repack
+        shell: bash
+        run: |
+          set -euo pipefail
+          ipa="$(find source -maxdepth 1 -type f -name '*.ipa' -print -quit)"
+          test -n "$ipa" || { echo '::error::Source IPA not found.'; exit 1; }
+
+          mkdir unpacked
+          ditto -x -k "$ipa" unpacked
+          app="$(find unpacked/Payload -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$app" || { echo '::error::Payload app not found.'; exit 1; }
+
+          while IFS= read -r -d '' bundle; do
+            codesign --remove-signature "$bundle" 2>/dev/null || true
+            rm -rf "$bundle/_CodeSignature"
+          done < <(find "$app" -type d -name '*.framework' -print0)
+          find "$app" -type d -name _CodeSignature -prune -exec rm -rf {} +
+          rm -f "$app/embedded.mobileprovision"
+
+          if find "$app/Frameworks" -type d -name _CodeSignature -print -quit | grep -q .; then
+            echo '::error::A framework signature directory remains.'
+            exit 1
+          fi
+
+          output="CardboardXR-${GITHUB_RUN_NUMBER}-resign-ready.ipa"
+          (cd unpacked && ditto -c -k --sequesterRsrc --keepParent Payload "../$output")
+          unzip -tq "$output"
+          echo "IPA_PATH=$output" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: CardboardXR-resign-ready-ipa
+          path: ${{ env.IPA_PATH }}
+          if-no-files-found: error
+          retention-days: 14
